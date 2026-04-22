@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>10. Sınıf Edebiyat</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      background: linear-gradient(135deg, #1e3c72, #2a5298);
+      color: white;
+      text-align: center;
+    }
+    header {
+      background: rgba(0,0,0,0.4);
+      padding: 20px;
+      font-size: 30px;
+      font-weight: bold;
+    }
+    nav {
+      background: rgba(0,0,0,0.3);
+      padding: 10px;
+    }
+    nav button {
+      margin: 5px;
+      padding: 10px 20px;
+      border-radius: 10px;
+      border: none;
+      cursor: pointer;
+      font-size: 16px;
+      transition: 0.3s;
+    }
+    nav button:hover { transform: scale(1.1); }
+    .page { display:none; padding:20px; animation:fade 0.5s; }
+    @keyframes fade { from{opacity:0} to{opacity:1} }
+    .card {
+      background: rgba(0,0,0,0.35);
+      padding: 20px;
+      border-radius: 15px;
+      width: 320px;
+      margin: auto;
+    }
+    .hearts { font-size:24px; }
+    .score { font-size:20px; }
+    input {
+      padding:8px;
+      border-radius:8px;
+      border:none;
+      margin:5px;
+    }
+    table { margin:auto; background:rgba(0,0,0,0.3); padding:10px; border-radius:10px; }
+    td,th { padding:8px 15px; }
+
+    /* PATİKA (CANDY CRUSH STİLİ) TASARIMI */
+    .path-container {
+      display: flex;
+      flex-direction: column-reverse; /* Kolay en altta, Zor en üstte dursun */
+      align-items: center;
+      gap: 40px;
+      position: relative;
+      margin-top: 30px;
+      padding: 20px 0;
+    }
+    .path-line {
+      position: absolute;
+      width: 10px;
+      background: rgba(255, 255, 255, 0.3);
+      top: 40px;
+      bottom: 40px;
+      z-index: 0;
+    }
+    .level-node {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background: #555; /* Kilitli Rengi */
+      color: rgba(255,255,255,0.5);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-weight: bold;
+      font-size: 18px;
+      z-index: 1;
+      cursor: not-allowed;
+      border: 5px solid #ccc;
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.5);
+    }
+    .level-node.unlocked {
+      background: #ff9800; /* Açık Seviye Rengi */
+      color: white;
+      border-color: #fff;
+      cursor: pointer;
+    }
+    .level-node.unlocked:hover {
+      transform: scale(1.15);
+      background: #ffc107;
+    }
+    .level-node.completed {
+      background: #4CAF50; /* Tamamlanmış Seviye Rengi */
+      color: white;
+      border-color: #fff;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+<header>📚 10. Sınıf Edebiyat Sitesi</header>
+
+<nav>
+  <button onclick="showPage('home')">Ana Menü</button>
+  <button onclick="showLevelsPage()">Seviyeler</button>
+  <button onclick="showScores()">Puanlar</button>
+</nav>
+
+<div id="home" class="page" style="display:block;">
+  <h2>Hoş geldin</h2>
+  <p>İsmini gir ve quiz oynamaya başla.</p>
+  <input type="text" id="playerName" placeholder="İsminizi girin">
+</div>
+
+<div id="levels" class="page">
+  <h2>Seviye Haritası</h2>
+  <p style="font-size: 14px;">Sonraki seviyeyi açmak için %80 başarı (40 puan) sağlamalısın!</p>
+  
+  <div class="path-container">
+    <div class="path-line"></div>
+    <div id="node-1" class="level-node unlocked" onclick="startQuiz('easy', 1)">Kolay</div>
+    <div id="node-2" class="level-node" onclick="startQuiz('medium', 2)">Orta</div>
+    <div id="node-3" class="level-node" onclick="startQuiz('hard', 3)">Zor</div>
+  </div>
+</div>
+
+<div id="quiz" class="page">
+  <div class="card">
+    <div id="player"></div>
+    <div class="hearts" id="hearts">❤️❤️❤️</div>
+    <div class="score" id="score">Puan: 0</div>
+    <h3 id="levelTitle" style="margin: 10px 0; color: #ffc107;"></h3>
+    <div id="question" style="font-size: 22px; margin-bottom: 15px;"></div>
+    <input type="text" id="answer" placeholder="Cevap yaz" autocomplete="off">
+    <br>
+    <button style="margin-top: 10px; padding: 8px 16px; border-radius: 8px; cursor: pointer;" onclick="checkAnswer()">Cevapla</button>
+    <div id="result" style="margin-top: 15px; font-weight: bold;"></div>
+  </div>
+</div>
+
+<div id="scores" class="page">
+  <h2>Kayıtlı Puanlar</h2>
+  <table id="scoreTable">
+    <tr><th>İsim</th><th>Tarih</th><th>Puan</th></tr>
+  </table>
+  <button style="margin-top: 20px; padding: 10px; cursor:pointer;" onclick="resetProgress()">İlerlemeyi Sıfırla (Test İçin)</button>
+</div>
+
+<audio id="truthSound" src="truth-detector-buzzer.mp3"></audio>
+<audio id="falseSound" src="false-sound-effect_tM7fJgw.mp3"></audio>
+<audio id="punchSound" src="punch_Lxw1hm2.mp3"></audio>
+
+<script>
+const levelsData = {
+ easy: [
+  {word:"mutlu",answer:"mesut"},
+  {word:"kalp",answer:"yürek"},
+  {word:"fakir",answer:"yoksul"},
+  {word:"hızlı",answer:"süratli"},
+  {word:"zengin",answer:"varlıklı"}
+ ],
+ medium: [
+  {word:"cevap",answer:"yanıt"},
+  {word:"misafir",answer:"konuk"},
+  {word:"yıl",answer:"sene"},
+  {word:"yüzyıl",answer:"asır"},
+  {word:"öğrenci",answer:"talebe"}
+ ],
+ hard: [
+  {word:"olasılık",answer:"ihtimal"},
+  {word:"sebep",answer:"neden"},
+  {word:"örnek",answer:"misal"},
+  {word:"bellek",answer:"hafıza"},
+  {word:"garip",answer:"tuhaf"}
+ ]
+};
+
+let questions = [];
+let current = 0;
+let score = 0;
+let hearts = 3;
+let player = "";
+let currentLevelId = 1;
+let currentLevelName = "";
+
+// Tarayıcıdan açılmış seviyeyi çek (Yoksa 1. seviye kabul et)
+let maxUnlockedLevel = parseInt(localStorage.getItem("maxUnlockedLevel")) || 1;
+
+function showPage(id){
+ document.querySelectorAll('.page').forEach(p => p.style.display = 'none');
+ document.getElementById(id).style.display = 'block';
+}
+
+function showLevelsPage() {
+  updatePathUI();
+  showPage('levels');
+}
+
+function updatePathUI() {
+  // Haritadaki düğümleri kilitli/açık/tamamlanmış olarak boya
+  for(let i = 1; i <= 3; i++) {
+    let node = document.getElementById("node-" + i);
+    node.className = "level-node"; // Sınıfları sıfırla
+    
+    if (i < maxUnlockedLevel) {
+      node.classList.add("completed");
+    } else if (i === maxUnlockedLevel) {
+      node.classList.add("unlocked");
+    }
+  }
+}
+
+function startQuiz(levelName, levelId){
+  // Eğer tıklanan seviye henüz açılmamışsa engelle
+  if (levelId > maxUnlockedLevel) {
+    alert("Önceki seviyeleri %80 başarıyla tamamlaman gerekiyor!");
+    return;
+  }
+
+  player = document.getElementById("playerName").value || "Misafir";
+  document.getElementById("player").innerHTML = "Oyuncu: " + player;
+  
+  let levelTitleText = levelId === 1 ? "KOLAY" : levelId === 2 ? "ORTA" : "ZOR";
+  document.getElementById("levelTitle").innerHTML = "Seviye: " + levelTitleText;
+
+  questions = levelsData[levelName];
+  currentLevelId = levelId;
+  currentLevelName = levelName;
+  current = 0;
+  score = 0;
+  hearts = 3;
+  
+  document.getElementById("score").innerHTML = "Puan: 0";
+  document.getElementById("hearts").innerHTML = "❤️❤️❤️";
+  document.getElementById("result").innerHTML = "";
+  
+  showPage('quiz');
+  showQuestion();
+}
+
+function showQuestion(){
+  if(current >= questions.length){
+    endLevel();
+    return;
+  }
+  document.getElementById("question").innerHTML = "'" + questions[current].word + "' eş anlamlısı?";
+  document.getElementById("answer").value = "";
+  document.getElementById("answer").focus();
+}
+
+function checkAnswer(){
+  if(current >= questions.length) return; // Seviye bittiyse tıklamayı engelle
+
+  const ans = document.getElementById("answer").value.toLowerCase().trim();
+  if(ans === questions[current].answer){
+    score += 10;
+    document.getElementById("result").innerHTML = "✅ Doğru";
+    document.getElementById("result").style.color = "#4CAF50";
+    try { document.getElementById("truthSound").play(); } catch(e){}
+  } else {
+    hearts--;
+    document.getElementById("result").innerHTML = "❌ Yanlış (Doğrusu: " + questions[current].answer + ")";
+    document.getElementById("result").style.color = "#f44336";
+    try { document.getElementById("falseSound").play(); } catch(e){}
+  }
+  
+  document.getElementById("score").innerHTML = "Puan: " + score;
+  document.getElementById("hearts").innerHTML = "❤️".repeat(hearts);
+
+  if(hearts <= 0){
+    try { document.getElementById("punchSound").play(); } catch(e){}
+    document.getElementById("question").innerHTML = "Can bitti! Seviyeyi geçemedin.";
+    setTimeout(endLevel, 1500);
+    return;
+  }
+
+  current++;
+  setTimeout(showQuestion, 1200);
+}
+
+function endLevel() {
+  saveScore();
+  
+  // %80 Başarı Hesaplama: Soru sayısı * 10 puan * 0.8
+  let requiredScore = questions.length * 10 * 0.8; 
+  
+  if (score >= requiredScore) {
+    document.getElementById("question").innerHTML = "Tebrikler! Seviyeyi Geçtin 🚀";
+    document.getElementById("result").innerHTML = "Puanın: " + score + " / " + (questions.length*10);
+    
+    // Eğer oyuncu şu anki en yüksek seviyesindeyse ve son seviye değilse kilidi aç
+    if (currentLevelId === maxUnlockedLevel && maxUnlockedLevel < 3) {
+      maxUnlockedLevel++;
+      localStorage.setItem("maxUnlockedLevel", maxUnlockedLevel);
+    }
+  } else {
+    document.getElementById("question").innerHTML = "Başarısız! %80 başarı şartı sağlanamadı.";
+    document.getElementById("result").innerHTML = "Puanın: " + score + ". Geçmek için en az " + requiredScore + " puan lazımdı.";
+  }
+  
+  // 3 saniye sonra seviye haritasına geri dön
+  setTimeout(showLevelsPage, 3000);
+}
+
+function saveScore(){
+  let scores = JSON.parse(localStorage.getItem("scores") || "[]");
+  scores.push({name:player, date:new Date().toLocaleString(), score:score});
+  localStorage.setItem("scores", JSON.stringify(scores));
+}
+
+function showScores(){
+  showPage('scores');
+  let scores = JSON.parse(localStorage.getItem("scores") || "[]");
+  let table = document.getElementById("scoreTable");
+  table.innerHTML = "<tr><th>İsim</th><th>Tarih</th><th>Puan</th></tr>";
+  scores.forEach(s => {
+    table.innerHTML += `<tr><td>${s.name}</td><td>${s.date}</td><td>${s.score}</td></tr>`;
+  });
+}
+
+// Test etmek için ilerlemeyi sıfırlama butonu eklendi
+function resetProgress() {
+  localStorage.removeItem("maxUnlockedLevel");
+  maxUnlockedLevel = 1;
+  alert("Harita ilerlemesi sıfırlandı!");
+  updatePathUI();
+}
+
+// Sayfa yüklendiğinde "Enter" tuşu ile cevap vermeyi aktif et
+document.getElementById("answer").addEventListener("keypress", function(event) {
+  if (event.key === "Enter") {
+    event.preventDefault();
+    checkAnswer();
+  }
+});
+</script>
+
+</body>
+</html>
